@@ -25,7 +25,7 @@ class StorePurchaseRequest extends FormRequest
 
         return [
             'supplier_id' => [
-                'required',
+                'nullable',
                 'integer',
                 'exists:suppliers,supplier_id',
             ],

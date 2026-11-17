@@ -9,6 +9,7 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\Supplier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Inventory\Dto\PurchaseCreateDto;
 
 class PurchaseController extends Controller
 {
@@ -31,6 +32,9 @@ class PurchaseController extends Controller
             'message'=>'Purchase added successfully',
             'data'=>$request->all()
         ]);
+
+        $dto = new PurchaseCreateDto();
+        $dto->fromArray($request);
     }
     public function update(Request $request,int $id){
         //todo
