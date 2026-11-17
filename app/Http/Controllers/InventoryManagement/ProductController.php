@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\Unit;
 use App\Models\Inventory\UnitCategory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inventory\Dto\ProductCreateDto;
 use Inventory\Dto\ProductUpdateDto;
@@ -105,6 +106,24 @@ class ProductController extends Controller
         }catch (Exception $exception){
             return redirect()->route('products.index')->withErrors([$exception->getMessage()]);
         }
+    }
+
+    public function getUnitsByProductId(int $id): JsonResponse
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return response()->json([
+                'error' => 'Product not found.'
+            ], 404);
+        }
+
+        $units = Unit::where('unit_category_id', $product->product_type)
+            ->select('unit_id', 'name')
+            ->orderBy('name')
+            ->get();
+
+        return response()->json($units);
     }
 
 

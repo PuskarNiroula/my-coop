@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\InventoryManagement;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePurchaseRequest;
 use App\Models\Inventory\InventoryTransaction;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\Supplier;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PurchaseController extends Controller
@@ -23,8 +25,12 @@ class PurchaseController extends Controller
     public function edit(int $id){
         //todo
     }
-    public function store(Request $request){
-        //todo
+    public function store(StorePurchaseRequest $request){
+        return response()->json([
+            'success'=>true,
+            'message'=>'Purchase added successfully',
+            'data'=>$request->all()
+        ]);
     }
     public function update(Request $request,int $id){
         //todo

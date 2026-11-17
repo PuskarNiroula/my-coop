@@ -20,7 +20,6 @@
     >
 
     @stack('styles')
-    @livewireStyles
 </head>
 <body>
 <div class="app-shell">
@@ -115,7 +114,6 @@
         </footer>
     </div>
 </div>
-    @livewireScripts
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/js/nepali.datepicker.v5.0.6.min.js"></script>
 

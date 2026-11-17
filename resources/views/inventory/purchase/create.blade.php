@@ -1,12 +1,9 @@
-```blade
 @extends('layouts.app')
 
 @section('title', 'New Purchase')
 @section('page-title', 'New Purchase')
 
 @section('content')
-
-    @vite(['resources/css/purchase_create.css'])
 
     <div class="purchase-page">
 
@@ -49,8 +46,8 @@
                                 <select name="supplier_id" id="supplier_id" required>
                                     <option value="">Select supplier</option>
                                     @foreach($suppliers as $supplier)
-                                        <option value="{{ $supplier->id }}"
-                                            {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
+                                        <option value="{{ $supplier->supplier_id }}"
+                                            {{ old('supplier_id') == $supplier->supplier_id ? 'selected' : '' }}>
                                             {{ $supplier->name }}
                                         </option>
                                     @endforeach
@@ -63,10 +60,10 @@
                             <div class="form-group">
                                 <label for="product_id">Product <span>*</span></label>
                                 <select name="product_id" id="product_id" required>
-                                    <option value="">Select product</option>
+                                    <option value="" selected>Select product</option>
                                     @foreach($products as $product)
-                                        <option value="{{ $product->id }}"
-                                            {{ old('product_id') == $product->id ? 'selected' : '' }}>
+                                        <option value="{{ $product->getId() }}"
+                                            {{ old('product_id') == $product->getId() ? 'selected' : '' }}>
                                             {{ $product->name }}
                                         </option>
                                     @endforeach
@@ -308,6 +305,11 @@
 @push('scripts')
 
     <script>
+
+        document.getElementById('product_id').addEventListener('change',function(){
+            console.log(document.getElementById('product_id').value);
+        });
+
         document.addEventListener('DOMContentLoaded', function () {
 
             const form = document.getElementById('purchaseForm');
@@ -325,6 +327,87 @@
 
             let priceSource = null;
             let isSubmitting = false;
+            let unitRequestId = 0;
+
+            async function loadUnits(productId) {
+
+                const requestId = ++unitRequestId;
+
+                purchaseUnit.innerHTML = '<option value="">Loading units...</option>';
+                sellingUnit.innerHTML = '<option value="">Loading units...</option>';
+
+                purchaseUnit.disabled = true;
+                sellingUnit.disabled = true;
+
+                console.log(productId);
+
+                try {
+                    const response = await fetch(`/inventory/products/${productId}/units`, {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Unable to load units');
+                    }
+
+                    if (requestId !== unitRequestId) return;
+
+                    const units = Array.isArray(data) ? data : data.units;
+
+                    if (!Array.isArray(units)) {
+                        throw new Error('Invalid unit response');
+                    }
+
+                    purchaseUnit.innerHTML = '<option value="">Select purchase unit</option>';
+                    sellingUnit.innerHTML = '<option value="">Select selling unit</option>';
+
+                    units.forEach(unit => {
+                        purchaseUnit.add(new Option(unit.name, unit.unit_id));
+                        sellingUnit.add(new Option(unit.name, unit.unit_id));
+                    });
+
+                    purchaseUnit.disabled = false;
+                    sellingUnit.disabled = false;
+
+                    updateSellingPreview();
+
+                } catch (error) {
+
+                    if (requestId !== unitRequestId) return;
+
+                    console.error(error);
+
+                    purchaseUnit.innerHTML = '<option value="">Unable to load units</option>';
+                    sellingUnit.innerHTML = '<option value="">Unable to load units</option>';
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unit Loading Failed',
+                        text: error.message
+                    });
+                }
+            }
+
+            product.addEventListener('change', function () {
+
+                purchaseUnit.innerHTML = '<option value="">Select product first</option>';
+                sellingUnit.innerHTML = '<option value="">Select product first</option>';
+
+                purchaseUnit.disabled = true;
+                sellingUnit.disabled = true;
+
+                if (this.value) {
+                    loadUnits(this.value);
+                } else {
+                    unitRequestId++;
+                }
+
+                updateSummary();
+            });
 
             function updatePurchasePricing(source) {
 
@@ -333,6 +416,7 @@
                 if (qty <= 0) {
                     if (source === 'price') purchaseRate.value = '';
                     if (source === 'rate') purchasePrice.value = '';
+
                     updateSummary();
                     return;
                 }
@@ -352,7 +436,6 @@
                     purchasePrice.value = purchaseRate.value === '' || !Number.isFinite(rate)
                         ? ''
                         : (rate * qty).toFixed(2);
-
                 }
 
                 updateSummary();
@@ -369,6 +452,7 @@
             });
 
             quantity.addEventListener('input', function () {
+
                 if (priceSource) {
                     updatePurchasePricing(priceSource);
                 } else {
@@ -415,77 +499,6 @@
             sellingRate.addEventListener('input', updateSellingPreview);
             sellingUnit.addEventListener('change', updateSellingPreview);
 
-            function loadUnits(productId) {
-
-                purchaseUnit.innerHTML = '<option value="">Loading units...</option>';
-                sellingUnit.innerHTML = '<option value="">Loading units...</option>';
-
-                purchaseUnit.disabled = true;
-                sellingUnit.disabled = true;
-
-                fetch(`/api/products/${productId}/units`, {
-                    headers: {
-                        'Accept': 'application/json'
-                    }
-                })
-                    .then(response => {
-                        if (!response.ok) throw new Error('Unable to load units');
-                        return response.json();
-                    })
-                    .then(data => {
-
-                        const units = data.units || data;
-
-                        purchaseUnit.innerHTML = '<option value="">Select purchase unit</option>';
-                        sellingUnit.innerHTML = '<option value="">Select selling unit</option>';
-
-                        units.forEach(unit => {
-
-                            const purchaseOption = new Option(unit.name, unit.id);
-                            const sellingOption = new Option(unit.name, unit.id);
-
-                            purchaseUnit.add(purchaseOption);
-                            sellingUnit.add(sellingOption);
-
-                        });
-
-                        purchaseUnit.disabled = false;
-                        sellingUnit.disabled = false;
-
-                        updateSellingPreview();
-
-                    })
-                    .catch(() => {
-
-                        purchaseUnit.innerHTML = '<option value="">Unable to load units</option>';
-                        sellingUnit.innerHTML = '<option value="">Unable to load units</option>';
-
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Unit Loading Failed',
-                            text: 'Unable to load product units. Please try again.'
-                        });
-
-                    });
-
-            }
-
-            product.addEventListener('change', function () {
-
-                purchaseUnit.innerHTML = '<option value="">Select product first</option>';
-                sellingUnit.innerHTML = '<option value="">Select product first</option>';
-
-                purchaseUnit.disabled = true;
-                sellingUnit.disabled = true;
-
-                if (this.value) {
-                    loadUnits(this.value);
-                }
-
-                updateSummary();
-
-            });
-
             if (product.value) {
                 loadUnits(product.value);
             }
@@ -526,16 +539,14 @@
                 `;
 
                         form.submit();
-
                     }
-
                 });
-
             });
 
             updateSummary();
 
         });
     </script>
+
 
 @endpush

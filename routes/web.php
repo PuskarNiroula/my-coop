@@ -202,6 +202,7 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('{productId}/deactivate','deactivate')->name('products.deactivate');
             Route::get('{productId}/edit','edit')->name('products.edit');
             Route::put('{productId}/update','update')->name('products.update');
+            Route::get('/{id}/units', 'getUnitsByProductId')->name('products.get-units');
 
         });
         Route::controller(CustomerController::class)->prefix('/customers')->group(function () {
