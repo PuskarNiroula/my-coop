@@ -2,10 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Inventory\Product;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Illuminate\Contracts\Validation\Validator;
 
 class StorePurchaseRequest extends FormRequest
 {
@@ -13,86 +10,44 @@ class StorePurchaseRequest extends FormRequest
     {
         return true;
     }
-    protected function failedValidation(Validator $validator)
-    {
-        parent::failedValidation($validator);
-    }
 
     public function rules(): array
     {
-        $productTypeId = Product::whereKey($this->input('product_id'))
-            ->value('product_type');
-
         return [
-            'supplier_id' => [
-                'nullable',
-                'integer',
-                'exists:suppliers,supplier_id',
-            ],
+            'idempotency_key' => 'required|string',
+            'vendor_id' => 'required|integer|exists:suppliers,supplier_id',
 
-            'product_id' => [
-                'required',
-                'integer',
-                'exists:products,product_id',
-            ],
+            'invoice_number' => 'nullable|string|max:100',
+            'supplier_invoice_number' => 'nullable|string|max:100',
 
-            'purchase_unit_id' => [
-                'required',
-                'integer',
-                Rule::exists('units', 'unit_id')
-                    ->where('unit_category_id', $productTypeId),
-            ],
+            'discount' => 'nullable|numeric|min:0',
+            'payment_method_id' => 'required|integer|exists:payment_methods,payment_method_id',
+            'paid_amount' => 'required|numeric|min:0',
 
-            'selling_unit_id' => [
-                'required',
-                'integer',
-                Rule::exists('units', 'unit_id')
-                    ->where('unit_category_id', $productTypeId),
-            ],
+            'items' => 'required|array|min:1',
 
-            'quantity' => [
-                'required',
-                'numeric',
-                'gt:0',
-            ],
+            'items.*.product_id' => 'required|integer|exists:products,product_id',
+            'items.*.purchase_unit_id' => 'required|integer|exists:units,unit_id',
+            'items.*.quantity' => 'required|integer|min:1',
 
-            'purchase_price' => [
-                'required',
-                'numeric',
-                'min:0',
-            ],
+            'items.*.purchase_price' => 'required|numeric|min:0',
+            'items.*.purchase_rate' => 'required|numeric|min:0',
 
-            'purchase_rate' => [
-                'required',
-                'numeric',
-                'min:0',
-            ],
+            'items.*.discount' => 'nullable|numeric|min:0',
 
-            'selling_rate' => [
-                'required',
-                'numeric',
-                'min:0',
-            ],
-
-            'description' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
+            'items.*.selling_rate' => 'required|numeric|min:0',
+            'items.*.selling_unit_id' => 'required|integer|exists:units,unit_id',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'supplier_id.required' => 'Please select a supplier.',
-            'product_id.required' => 'Please select a product.',
-            'purchase_unit_id.required' => 'Please select a purchase unit.',
-            'selling_unit_id.required' => 'Please select a selling unit.',
-            'quantity.gt' => 'Purchase quantity must be greater than zero.',
-            'purchase_price.required' => 'Purchase price is required.',
-            'purchase_rate.required' => 'Purchase rate is required.',
-            'selling_rate.required' => 'Selling rate is required.',
+            'vendor_id.required' => 'Please select a vendor.',
+            'items.required' => 'At least one purchase item is required.',
+            'items.*.product_id.required' => 'Please select a product.',
+            'items.*.quantity.min' => 'Quantity must be greater than zero.',
+            'paid_amount.required' => 'Paid amount is required.',
         ];
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static where(string $string, string $string1)
  * @method static create(array $array)
  * @method static find(int $unitId)
+ * @method static findOrFail(int $unitId)
  */
 class Unit extends Model
 {

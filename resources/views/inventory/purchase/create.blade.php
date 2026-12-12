@@ -12,7 +12,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
+            gap: 12px;
             margin-bottom: 16px;
             flex-wrap: wrap;
         }
@@ -31,7 +31,7 @@
 
         .purchase-page .items-table {
             width: 100%;
-            min-width: 1360px;
+            min-width: 1050px;
             border-collapse: separate;
             border-spacing: 0;
             font-size: 13px;
@@ -284,9 +284,7 @@
 
         <div class="page-heading">
             <div>
-                <span class="page-eyebrow">Inventory Management</span>
                 <h1>New Purchase</h1>
-                <p>Record purchases, manage supplier payments and update inventory.</p>
             </div>
 
             <a href="{{ route('purchases.index') }}" class="btn-secondary">
@@ -297,8 +295,10 @@
 
         <form id="purchaseForm" action="{{ route('purchases.store') }}" method="POST" novalidate>
             @csrf
+            <input type="hidden" name="idempotency_key" value="{{$idempotencyKey}}">
+            <input type="hidden" name="description" value="{{ old('description') }}">
 
-            <div class="purchase-layout">
+            <div class="purchase-layout" style="grid-template-columns: minmax(0, 1fr);">
 
                 <div class="purchase-main-column">
 
@@ -342,8 +342,7 @@
                                     <i class="fa-solid fa-table-list"></i>
                                 </div>
                                 <div>
-                                    <h2>Purchase Items (<span id="items-count">0</span>)</h2>
-                                    <p>Add each product purchased from this vendor.</p>
+                                    <h2>Items (<span id="items-count">0</span>)</h2>
                                 </div>
                             </div>
 
@@ -422,8 +421,7 @@
                                 <i class="fa-solid fa-money-bill-transfer"></i>
                             </div>
                             <div>
-                                <h2>Payment Information</h2>
-                                <p>Choose payment type and payment method.</p>
+                                <h2>Payment</h2>
                             </div>
                         </div>
 
@@ -440,14 +438,10 @@
                                             {{ old('vendor_id') ? '' : 'disabled' }}>
 
                                         <span>
-                                        <strong>Credit Purchase</strong>
-                                        <small>Record this purchase as a credit transaction.</small>
+                                        <strong>Credit transaction</strong>
                                     </span>
                                     </label>
                                 </div>
-                                <small id="credit-hint" class="field-hint">
-                                    Select a vendor to enable credit purchases.
-                                </small>
                                 @error('is_credit')
                                 <small class="field-error">{{ $message }}</small>
                                 @enderror
@@ -485,126 +479,6 @@
                             </div>
 
                         </div>
-
-                        <div class="payment-status-preview" id="payment-status-preview">
-                            <i class="fa-solid fa-circle-info"></i>
-                            <span>Select a vendor and payment type.</span>
-                        </div>
-
-                    </div>
-
-                    <div class="form-card">
-
-                        <div class="form-card-heading">
-                            <div class="section-icon">
-                                <i class="fa-solid fa-align-left"></i>
-                            </div>
-                            <div>
-                                <h2>Additional Information</h2>
-                                <p>Provide any additional purchase details.</p>
-                            </div>
-                        </div>
-
-                        <div class="form-grid">
-                            <div class="form-group full-width">
-                                <label for="description">Description</label>
-                                <textarea name="description"
-                                          id="description"
-                                          rows="4"
-                                          placeholder="Enter purchase description (optional)">{{ old('description') }}</textarea>
-                                @error('description')
-                                <small class="field-error">{{ $message }}</small>
-                                @enderror
-                            </div>
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div class="purchase-side-column">
-
-                    <div class="form-card summary-card">
-
-                        <div class="form-card-heading">
-                            <div class="section-icon">
-                                <i class="fa-solid fa-receipt"></i>
-                            </div>
-                            <div>
-                                <h2>Purchase Summary</h2>
-                                <p>Review your purchase before saving.</p>
-                            </div>
-                        </div>
-
-                        <div class="summary-row">
-                            <span>Vendor</span>
-                            <strong id="summary-vendor">Not selected</strong>
-                        </div>
-
-                        <div class="summary-row">
-                            <span>Items</span>
-                            <strong id="summary-items-count">0</strong>
-                        </div>
-
-                        <ul class="summary-items" id="summary-items"></ul>
-
-                        <div class="summary-divider"></div>
-
-                        <div class="summary-row">
-                            <span>Gross Amount</span>
-                            <strong id="summary-gross">0.00</strong>
-                        </div>
-
-                        <div class="summary-row">
-                            <span>Item Discounts</span>
-                            <strong id="summary-item-discount">0.00</strong>
-                        </div>
-
-                        <div class="summary-row">
-                            <span>Overall Discount</span>
-                            <strong id="summary-overall-discount">0.00</strong>
-                        </div>
-
-                        <div class="summary-divider"></div>
-
-                        <div class="summary-total">
-                            <span>Net Payable</span>
-                            <strong id="summary-total">0.00</strong>
-                        </div>
-
-                        <div class="summary-row">
-                            <span>Paid Amount</span>
-                            <strong id="summary-paid">0.00</strong>
-                        </div>
-
-                        <div class="summary-row">
-                            <span>Outstanding</span>
-                            <strong id="summary-outstanding">0.00</strong>
-                        </div>
-
-                        <div class="summary-info">
-                            <i class="fa-solid fa-shield-halved"></i>
-                            Verify vendor, payment and pricing details before saving.
-                        </div>
-
-                    </div>
-
-                    <div class="form-card tips-card">
-
-                        <div class="tips-title">
-                            <i class="fa-solid fa-circle-info"></i>
-                            Purchase Guidelines
-                        </div>
-
-                        <ul>
-                            <li>Select a vendor before choosing credit purchase.</li>
-                            <li>Credit purchases do not require a payment method.</li>
-                            <li>Purchase price and rate calculate each other automatically.</li>
-                            <li>Apply discounts per item, or one overall discount.</li>
-                            <li>Enter discounts as a monetary amount.</li>
-                            <li>Paid amount cannot exceed the net payable amount.</li>
-                            <li>Verify all prices before submission.</li>
-                        </ul>
 
                     </div>
 
@@ -705,9 +579,6 @@
             <td class="col-net" data-line-net>0.00</td>
 
             <td class="col-actions">
-                <button type="button" class="row-btn" data-action="duplicate" title="Duplicate row" aria-label="Duplicate row">
-                    <i class="fa-solid fa-copy"></i>
-                </button>
                 <button type="button" class="row-btn danger" data-action="remove" title="Remove row" aria-label="Remove row">
                     <i class="fa-solid fa-trash"></i>
                 </button>
@@ -732,7 +603,6 @@
             const paidAmount = document.getElementById('paid_amount');
             const paymentMethodGroup = document.getElementById('payment-method-group');
             const paidAmountGroup = document.getElementById('paid-amount-group');
-            const paymentPreview = document.getElementById('payment-status-preview');
             const submitButton = document.getElementById('submitPurchase');
 
             const itemsBody = document.getElementById('items-body');
@@ -747,7 +617,6 @@
             const overallDiscount = document.getElementById('discount');
             const overallRow = document.getElementById('overall-discount-row');
             const discountHint = document.getElementById('discount-hint');
-            const summaryItems = document.getElementById('summary-items');
 
             const serverErrors = @json($errors->messages());
             const oldItems = @json(old('items', []));
@@ -915,58 +784,13 @@
                 syncDiscountMode();
 
                 const totals = getTotals();
-                const credit = isCredit.checked;
-
-                if (!credit) {
-                    paidAmount.value = money(totals.net);
-                }
-
-                const paid = credit ? num(paidAmount.value) : totals.net;
-
-                const selectedVendor = vendor.options[vendor.selectedIndex];
-
-                document.getElementById('summary-vendor').textContent =
-                    selectedVendor && vendor.value ? selectedVendor.text : 'Not selected';
-
-                document.getElementById('summary-items-count').textContent = rows().length;
-                document.getElementById('summary-gross').textContent = money(totals.gross);
-                document.getElementById('summary-item-discount').textContent = money(totals.itemDiscount);
-                document.getElementById('summary-overall-discount').textContent = money(totals.overall);
-                document.getElementById('summary-total').textContent = money(totals.net);
-                document.getElementById('summary-paid').textContent = money(paid);
-                document.getElementById('summary-outstanding').textContent = money(Math.max(0, totals.net - paid));
 
                 document.getElementById('foot-subtotal').textContent = money(totals.lineNet);
                 document.getElementById('foot-net').textContent = money(totals.net);
 
-                summaryItems.innerHTML = '';
-
-                const filled = rows().filter(row => field(row, 'product_id').value);
-
-                if (!filled.length) {
-
-                    const empty = document.createElement('li');
-                    empty.className = 'is-empty';
-                    empty.textContent = 'No products added';
-                    summaryItems.appendChild(empty);
-
-                    return;
+                if (!isCredit.checked) {
+                    paidAmount.value = money(totals.net);
                 }
-
-                filled.forEach(row => {
-
-                    const productField = field(row, 'product_id');
-                    const item = document.createElement('li');
-                    const name = document.createElement('span');
-                    const amount = document.createElement('strong');
-
-                    name.textContent = productField.options[productField.selectedIndex].text;
-                    amount.textContent = money(getLine(row).net);
-
-                    item.appendChild(name);
-                    item.appendChild(amount);
-                    summaryItems.appendChild(item);
-                });
             }
 
             function updatePaymentFields() {
@@ -984,10 +808,6 @@
                 paidAmountGroup.hidden = !credit;
                 paidAmount.required = credit;
 
-                paymentPreview.innerHTML = credit
-                    ? '<i class="fa-solid fa-clock"></i><span>Credit purchase: Outstanding balance will be recorded against this vendor.</span>'
-                    : '<i class="fa-solid fa-circle-check"></i><span>Regular purchase: Payment method is required.</span>';
-
                 updateSummary();
             }
 
@@ -1000,11 +820,6 @@
                 if (!hasVendor) {
                     isCredit.checked = false;
                 }
-
-                document.getElementById('credit-hint').textContent =
-                    hasVendor
-                        ? 'You can record this purchase as a credit transaction.'
-                        : 'Select a vendor to enable credit purchases.';
 
                 updatePaymentFields();
             }
@@ -1137,6 +952,25 @@
                 }
             }
 
+            function selectedProductIds(exceptRow = null) {
+                return rows()
+                    .filter(row => row !== exceptRow)
+                    .map(row => field(row, 'product_id').value)
+                    .filter(Boolean);
+            }
+
+            function refreshProductOptions() {
+                const selected = new Set(selectedProductIds());
+
+                rows().forEach(row => {
+                    const select = field(row, 'product_id');
+                    Array.from(select.options).forEach(option => {
+                        if (!option.value) return;
+                        option.disabled = selected.has(option.value) && option.value !== select.value;
+                    });
+                });
+            }
+
             function addItem(values = {}, index = null) {
 
                 if (rows().length >= MAX_ITEMS) {
@@ -1185,6 +1019,7 @@
                 itemsBody.appendChild(row);
 
                 renumber();
+                refreshProductOptions();
                 updateRow(row);
 
                 if (field(row, 'product_id').value) {
@@ -1235,17 +1070,8 @@
 
                     row.remove();
                     renumber();
+                    refreshProductOptions();
                     updateSummary();
-                }
-
-                if (button.dataset.action === 'duplicate') {
-
-                    const copy = addItem(readRowValues(row));
-
-                    if (copy) {
-                        copy.dataset.source = row.dataset.source || '';
-                        focusRow(copy);
-                    }
                 }
             });
 
@@ -1290,7 +1116,18 @@
                 clearError(target);
 
                 if (name === 'product_id') {
-                    loadUnits(row, target.value);
+                    if (target.value && selectedProductIds(row).includes(target.value)) {
+                        target.value = '';
+                        resetUnits(row);
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Product Already Added',
+                            text: 'Each product can only be added once.'
+                        });
+                    } else {
+                        loadUnits(row, target.value);
+                    }
+                    refreshProductOptions();
                 }
 
                 updateRow(row);
@@ -1338,6 +1175,17 @@
                 if (!all.length) {
                     return {problems, empty: true};
                 }
+
+                const seenProducts = new Set();
+                all.forEach(row => {
+                    const product = field(row, 'product_id');
+                    if (!product.value) return;
+                    if (seenProducts.has(product.value)) {
+                        flag(product, 'This product has already been added.');
+                    } else {
+                        seenProducts.add(product.value);
+                    }
+                });
 
                 all.forEach(row => {
 

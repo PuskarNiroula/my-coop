@@ -2,17 +2,15 @@ import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
+import fg from 'fast-glob';
 
 export default defineConfig({
     plugins: [
         laravel({
-            input: [
-                'resources/css/app.css',
-                'resources/js/app.js',
-                'resources/css/login.css',
-                'resources/css/members.css',
-                'resources/js/login.js',
-            ],
+            input: fg.sync([
+                'resources/css/*.css',
+                'resources/js/*.js',
+            ]),
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

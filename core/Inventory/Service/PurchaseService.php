@@ -15,6 +15,8 @@ use Common\Exceptions\CurrentFiscalYearNotFoundException;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Inventory\Dto\PurchaseCreateDto;
+use Inventory\Dto\PurchaseItemDto;
+use Inventory\Dto\StockItemDto;
 use Inventory\Exception\InconvertibleUnitException;
 use Inventory\Exception\MultipleSubmitException;
 use Inventory\Exception\ProductNotFoundException;
@@ -23,10 +25,10 @@ use Inventory\Exception\UnitNotFoundException;
 use Inventory\Helper\InventoryHelper;
 use Throwable;
 
-class PurchaseService
+final readonly class PurchaseService
 {
     public function __construct(
-        private readonly InventoryHelper $inventoryHelper,
+        private InventoryHelper $inventoryHelper,
     ){
 
     }
@@ -39,71 +41,32 @@ class PurchaseService
      * @throws Exception
      * @throws Throwable
      */
-    public function createPurchase(PurchaseCreateDto $dto):void{
-
-        $this->validateUnit($dto->productId,$dto->purchaseUnitId);
-        $this->validateUnit($dto->productId,$dto->sellingUnitId);
-        $this->validateRate($dto->quantity,$dto->purchaseRate,$dto->purchasePrice);
+    public function createPurchase(PurchaseCreateDto $dto): void
+    {
+        DB::beginTransaction();
 
         try {
-            DB::beginTransaction();
-            $this->setIdempotency('here comes idempotency_key');
+            $this->validateIdempotency($dto->idempotency_key);
             $this->storePurchaseRecord($dto);
+
             DB::commit();
-        }catch (Exception $e){
+        } catch (Throwable $e) {
             DB::rollBack();
             throw $e;
         }
-
-
-
-
-
-
-
-
     }
 
-    /**
-     * @throws ProductNotFoundException
-     * @throws UnitCategoryDoesNotExistException
-     * @throws InconvertibleUnitException
-     * @throws UnitNotFoundException
-     */
-    private function validateUnit(int $productId, int $unitId):void{
-        $product = Product::find($productId);
-        if(!$product){
-            throw new ProductNotFoundException($productId);
-        }
-        $unitCategory = $product->unitCategory;
-        if(!$unitCategory){
-            throw new UnitCategoryDoesNotExistException($unitId);
-        }
-       $unit=Unit::find($unitId);
-        if(!$unit)
-            throw new UnitNotFoundException($unitId);
 
-        if($unit->unit_category_id!=$unitCategory->getId())
-            throw new InconvertibleUnitException();
-    }
-
-    /**
-     * @throws Exception
-     */
-    private function validateRate(int $quantity, float $rate, float $price):void{
-        $calculatedPrice = $quantity*$rate;
-        if($calculatedPrice != $price)
-            throw new Exception("price mismatched");
-    }
 
     /**
      * @throws CurrentFiscalYearNotFoundException
      * @throws Exception
+     * @throws Throwable
      */
     private function storePurchaseRecord(PurchaseCreateDto $dto):void{
 
         $invoice_number = $this->getInvoiceNumber();
-       $purchase=  Purchase::create([
+        $purchase=  Purchase::create([
             'invoice_number' => $invoice_number,
             'supplier_id' => $dto->supplier_id,
             'supplier_invoice_number' => $dto->supplier_invoice_number,
@@ -120,16 +83,25 @@ class PurchaseService
             'fiscal_year_id'=>getCurrentFiscalYear()->getId(),
             'year_id'=>getCurrentFiscalYear()->getId(),
         ]);
-        $this->createPurchaseItem($dto->items);
+        $this->createPurchaseItem($dto->items,$purchase->getId());
     }
 
     /*
      * type dtos
      *
      */
-    private function createPurchaseItem(array $dtos,int $purchaseId):void{
+    /**
+     * @param PurchaseItemDto[] $dtos
+     * @throws UnitNotFoundException
+     * @throws Exception
+     * @throws Throwable
+     */
+    private function createPurchaseItem(array $dtos, int $purchaseId):void{
         foreach($dtos as $dto){
-            PurchaseItem::create([
+            $this->validateUnit($dto->product_id,$dto->purchase_unit_id);
+            $this->validateUnit($dto->product_id,$dto->selling_unit_id);
+            $this->validateRate($dto->quantity,$dto->rate,$dto->amount);
+            $item =PurchaseItem::create([
                 'product_id'=>$dto->product_id,
                 "purchase_id"=>$purchaseId,
                 'quantity'=>$dto->quantity,
@@ -140,6 +112,15 @@ class PurchaseService
                 'tax_amount'=>$dto->tax_amount,
                 'grand_total'=>$dto->getGrandTotal(),
             ]);
+
+
+            $stockItemDto = new StockItemDto();
+            $stockItemDto->purchaseItemId=$item->getId();
+            $stockItemDto->productId=$dto->product_id;
+            $stockItemDto->quantity=$dto->quantity;
+            $stockItemDto->unitId=$dto->purchase_unit_id;
+            $stockItemDto->rate=$dto->rate;
+            $this->inventoryHelper->updateStockMovement($stockItemDto);
         }
     }
 
@@ -177,9 +158,7 @@ class PurchaseService
     /**
      * @throws MultipleSubmitException
      */
-    public function setIdempotency(string $idempotencyKey):void{
-
-
+    public function validateIdempotency(string $idempotencyKey):void{
         if(Idempotency::query()
             ->where('key',$idempotencyKey)
             ->where('type',IdempotencyTypeConstant::PURCHASE)
@@ -192,5 +171,36 @@ class PurchaseService
        $idempotency->lockForUpdate();
     }
 
+    /**
+     * @throws ProductNotFoundException
+     * @throws UnitCategoryDoesNotExistException
+     * @throws InconvertibleUnitException
+     * @throws UnitNotFoundException
+     */
+    private function validateUnit(int $productId, int $unitId):void{
+        $product = Product::find($productId);
+        if(!$product){
+            throw new ProductNotFoundException($productId);
+        }
+        $unitCategory = $product->type;
+        if(!$unitCategory){
+            throw new UnitCategoryDoesNotExistException($unitId);
+        }
+        $unit=Unit::find($unitId);
+        if(!$unit)
+            throw new UnitNotFoundException($unitId);
+
+        if($unit->unit_category_id!=$unitCategory->getId())
+            throw new InconvertibleUnitException();
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function validateRate(int $quantity, float $rate, float $price):void{
+        $calculatedPrice = $quantity*$rate;
+        if($calculatedPrice != $price)
+            throw new Exception("price mismatched");
+    }
 
 }
