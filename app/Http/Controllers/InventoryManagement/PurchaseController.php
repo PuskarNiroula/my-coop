@@ -7,9 +7,12 @@ use App\Http\Requests\StorePurchaseRequest;
 use App\Models\Inventory\InventoryTransaction;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\Supplier;
+use App\Models\PaymentMethod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inventory\Dto\PurchaseCreateDto;
+use PaymentMethod\Enum\PaymentMethodStatusEnum;
+use Saving\Exception\PaymentMethodNotFoundException;
 
 class PurchaseController extends Controller
 {
@@ -19,9 +22,10 @@ class PurchaseController extends Controller
         return view('inventory.purchase.index',compact('purchases'));
     }
     public function create(){
+        $paymentMethods = PaymentMethod::where('status',PaymentMethodStatusEnum::ACTIVE)->get();
         $suppliers=Supplier::where('status','active')->get();
         $products=Product::where('status','active')->get();
-        return view('inventory.purchase.create',compact(['suppliers','products']));
+        return view('inventory.purchase.create',compact(['suppliers','products','paymentMethods']));
     }
     public function edit(int $id){
         //todo
@@ -35,6 +39,9 @@ class PurchaseController extends Controller
 
         $dto = new PurchaseCreateDto();
         $dto->fromArray($request);
+
+
+
     }
     public function update(Request $request,int $id){
         //todo

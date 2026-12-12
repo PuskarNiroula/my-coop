@@ -4,26 +4,35 @@ namespace Inventory\Dto;
 
 class PurchaseCreateDto
 {
-    public ?int $supplierId;
-    public int $productId;
-    public int $purchaseUnitId;
-    public int $sellingUnitId;
-    public int $quantity;
-    public float $purchasePrice;
-    public float $purchaseRate;
-    public float $sellingRate;
-    public ?string $description;
+    public ?int $purchase_id = null;
 
-    public function fromArray(array $data):void{
-        $this->supplierId = $data["supplier_id"];
-        $this->productId = $data["product_id"];
-        $this->purchaseUnitId = $data["purchase_unit_id"];
-        $this->sellingUnitId = $data["selling_unit_id"];
-        $this->quantity = $data["quantity"];
-        $this->purchasePrice = $data["purchase_price"];
-        $this->sellingRate = $data["selling_rate"];
-        $this->description = $data["description"];
+    public int $supplier_id;
+
+    public string $invoice_number;
+    public ?string $supplier_invoice_number = null;
+
+    public float $amount = 0.0;
+    public float $discount = 0.0;
+    public float $tax_amount = 0.0;
+    public float $paid_amount = 0.0;
+
+    public ?int $payment_method_id = null;
+
+    public string $status = 'active';
+    public int $created_by;
+
+    /** @var PurchaseItemDto[] */
+    public array $items = [];
+
+    public function addItem(PurchaseItemDto $item): void
+    {
+        $this->items[] = $item;
     }
 
-
+    public function getAmountAfterDiscount():float{
+        return $this->amount - ($this->discount);
+    }
+    public function getGrandTotal():float{
+        return $this->amount-$this->discount-$this->tax_amount;
+    }
 }
