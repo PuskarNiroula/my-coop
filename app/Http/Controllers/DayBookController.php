@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DayBook;
+use DayBook\Enum\DayBookStatusEnum;
 use DayBook\Exception\DateBeforeLastDayBookDateException;
 use DayBook\Exception\DayBookAlreadyOpenedException;
 use DayBook\Exception\DayBookNotFoundException;
@@ -59,6 +60,18 @@ class DayBookController extends Controller
             return redirect()->back()->with('error',$e->getMessage());
         }
 
+    }
+
+    public function close(int $bookId){
+        try{
+            $dayBook=DayBook::findOrFail($bookId);
+            $dayBook->status = DayBookStatusEnum::CLOSED;
+            $dayBook->save();
+            return redirect()->route('daybook.create')->with('success','Day Book closed successfully');
+
+        }catch (Exception $e){
+            return redirect()->back()->with('error',$e->getMessage());
+        }
     }
 
 }
