@@ -1,4 +1,6 @@
 
+import 'bootstrap';
+import 'laravel-datatables-vite';
 document.addEventListener('DOMContentLoaded', () => {
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('sidebarBackdrop');

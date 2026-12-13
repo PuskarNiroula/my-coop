@@ -13,7 +13,7 @@ class BaseUnitSeeder extends Seeder
     public function run(): void
     {
         UnitCategory::find(1)->update([
-            "base_unit_id" => 1,
+            "base_unit_id" => 2,
         ]);
         UnitCategory::find(2)->update([
             "base_unit_id" => 3,
