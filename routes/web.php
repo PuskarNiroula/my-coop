@@ -9,6 +9,7 @@ use App\Http\Controllers\InterestController;
 use App\Http\Controllers\InventoryManagement\CustomerController;
 use App\Http\Controllers\InventoryManagement\ProductController;
 use App\Http\Controllers\InventoryManagement\PurchaseController;
+use App\Http\Controllers\InventoryManagement\Stock\StockController;
 use App\Http\Controllers\InventoryManagement\SupplierController;
 use App\Http\Controllers\InventoryManagement\UnitCategoryController;
 use App\Http\Controllers\InventoryManagement\UnitController;
@@ -226,6 +227,10 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('{purchaseId}/deactivate','deactivate')->name('purchases.deactivate');
             Route::get('{purchaseId}/edit','edit')->name('purchases.edit');
             Route::put('{purchaseId}/update','update')->name('purchases.update');
+        });
+        Route::controller(StockController::class)->prefix('/stock')->group(function () {
+            Route::get('/','index')->name('stock.index');
+            Route::get('/create','create')->name('stock.create');
         });
 
     });

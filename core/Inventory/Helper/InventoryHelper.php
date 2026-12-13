@@ -8,7 +8,6 @@ use App\Models\Stock;
 use App\Models\StockItem;
 use Inventory\Dto\StockItemDto;
 use Inventory\Exception\UnitNotFoundException;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class InventoryHelper
@@ -41,6 +40,7 @@ class InventoryHelper
                     'unit_id' => $baseUnitId,
                 ]
             );
+            $dto->stockId = $stock->getId();
 
             $this->increaseStockQuantity($stock, $quantity);
 
@@ -65,6 +65,7 @@ class InventoryHelper
     ): void
     {
         StockItem::create([
+            'stock_id' => $dto->stockId,
             'product_id' => $dto->productId,
             'quantity' => $quantity,
             'purchase_item_id' => $dto->purchaseItemId,
